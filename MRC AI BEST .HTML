@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MRC AI - Chat b Darija</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ----------------------- BASE & LAYOUT ----------------------- */
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ----------------------- HEADER & LOGO (CSS ONLY) ----------------------- */
+        header {
+            /* لون التين */
+            background: linear-gradient(135deg, #8A2BE2 0%, #BA55D3 100%); 
+            color: white;
+            text-align: center;
+            padding: 10px 20px;
+            font-size: 24px;
+            font-weight: 700;
+            box-shadow: 0 4px 20px rgba(138, 43, 226, 0.3);
+            position: relative;
+            z-index: 10;
+            display: flex; 
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .header-logo {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 50px; 
+            height: 50px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-logo i {
+            font-size: 24px;
+            color: #8A2BE2; 
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        header .title {
+            text-align: center;
+            margin-right: 70px; 
+            margin-left: 20px;
+        }
+        
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: inherit;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 70%);
+            transform: skewX(-20deg);
+        }
+
+        /* ----------------------- CHAT CONTAINER ----------------------- */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            max-width: 900px;
+            margin: auto;
+            width: 100%;
+            padding: 20px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .messages {
+            flex: 1;
+            overflow-y: auto; /* أساسي لحل مشكل النزول */
+            padding: 20px 0;
+            scroll-behavior: smooth;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .messages::-webkit-scrollbar { width: 6px; }
+        .messages::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        .messages::-webkit-scrollbar-thumb { background: linear-gradient(#8A2BE2, #BA55D3); border-radius: 10px; }
+        
+        .message {
+            max-width: 75%;
+            padding: 15px 20px;
+            margin: 15px 20px;
+            border-radius: 20px;
+            line-height: 1.6;
+            word-wrap: break-word;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideInMessage 0.4s ease-out forwards;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        @keyframes slideInMessage {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user {
+            background: linear-gradient(135deg, #d1ffd1 0%, #a8e6a8 100%);
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+            color: #006633;
+            font-weight: 600;
+        }
+        
+        .bot {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            margin-right: auto;
+            border-bottom-left-radius: 5px;
+            color: #333;
+            font-weight: 400;
+        }
+
+        /* ----------------------- CODE FORMATTING ----------------------- */
+        .message pre {
+            background-color: #282c34; 
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            position: relative;
+            margin-top: 10px;
+            direction: ltr; /* مهم جداً للأكواد */
+        }
+
+        .message pre code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            display: block; /* باش الكود يبان مزيان */
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            padding: 5px 10px;
+            background-color: #61afef; 
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.2s;
+            opacity: 0.8;
+            font-family: inherit;
+        }
+
+        .copy-btn:hover {
+            background-color: #2196f3;
+            opacity: 1;
+        }
+        /* ----------------------- INPUT & BUTTON ----------------------- */
+        .input-area {
+            display: flex;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            animation: fadeInUp 0.6s ease-out 0.2s both;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        textarea {
+            flex: 1;
+            resize: none;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            padding: 15px 20px;
+            font-size: 16px;
+            font-family: inherit;
+            background: rgba(255, 255, 255, 0.8);
+            transition: all 0.3s ease;
+            outline: none;
+            min-height: 50px;
+            max-height: 120px;
+            overflow-y: auto;
+            direction: rtl; /* الكتابة بالدارجة */
+        }
+        
+        textarea:focus {
+            border-color: #8A2BE2;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.1);
+            transform: scale(1.01);
+        }
+        
+        button {
+            margin-left: 15px;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #8A2BE2 0%, #BA55D3 100%);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.3);
+            min-width: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #BA55D3 0%, #A0522D 100%); 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(138, 43, 226, 0.4);
+        }
+
+        /* ----------------------- TYPING INDICATOR ----------------------- */
+        .typing-indicator {
+            display: none;
+            padding: 15px 20px;
+            margin: 15px 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 20px;
+            border-bottom-left-radius: 5px;
+            max-width: 75%;
+            margin-right: auto;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #8A2BE2;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* ----------------------- RESPONSIVE ----------------------- */
+        @media (max-width: 768px) {
+            .chat-container { padding: 10px; }
+            .message { max-width: 90%; margin: 10px 10px; padding: 12px 15px; }
+            header { font-size: 20px; padding: 10px 15px; }
+            .header-logo { right: 10px; width: 45px; height: 45px; }
+            .header-logo i { font-size: 20px; }
+            header .title { margin-right: 60px; margin-left: 10px; }
+            .input-area { padding: 15px; margin-bottom: 10px; }
+            button { padding: 15px 20px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-logo">
+        <i class="fa-solid fa-robot"></i> 
+    </div>
+    <div class="title">MRC AI - Chat b Darija</div>
+</header>
+
+<div class="chat-container">
+    <div class="messages" id="messages">
+        <div class="message bot welcome">Salam! Ana MRC AI, ghadi n7dr m3ak b Darija dial Morocco. Kifash n3awnek f l-yawm? 😊</div>
+    </div>
+    
+    <div class="input-area">
+        <textarea id="userInput" rows="1" placeholder="ktb chi haja b Darija... (ex: Chno smiytek?)" oninput="autoResize(this)"></textarea>
+        <button id="sendBtn" onclick="sendMessage()">⮞</button>
+    </div>
+</div>
+
+<script>
+// ⚠️ المفتاح السري ديالك (خاصو يكون فـBackend في الواقع)
+const API_KEY = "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"; 
+const API_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+const AI_MODEL = "z-ai/glm-4.6"; 
+
+let isTyping = false;
+
+// تاريخ المحادثة (ضروري باش الـAI يتفكر)
+let messageHistory = [
+    { role: "system", content: "Anta chatbot dyal MRC AI, kayjawb b Darija dial Morocco, friendly, wa faqih f technologie o AI. Ikhdem b Darija lkhfifa w lmafhuma." }
+];
+
+// ********************************************
+// دالة لتنسيق الأكواد البرمجية وإضافة زر النسخ
+// ********************************************
+function formatCodeAndCopyButton(text) {
+    // كتخدم على الأكواد اللي بين ```...```
+    const codeBlockRegex = /```(\w+)?\n([\s\S]*?)\n```/g;
+    
+    const formattedText = text.replace(codeBlockRegex, (match, lang, code) => {
+        const language = lang ? lang.trim() : 'code';
+        
+        const codeHtml = `
+            <pre data-lang="${language}">
+                <button class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                <code>${code.trim()}</code>
+            </pre>
+        `;
+        return codeHtml;
+    });
+
+    return formattedText;
+}
+
+// ********************************************
+// دالة النسخ
+// ********************************************
+function copyCode(button) {
+    const pre = button.parentElement;
+    const codeElement = pre.querySelector('code');
+    const codeText = codeElement.innerText;
+    
+    navigator.clipboard.writeText(codeText).then(() => {
+        const originalText = button.innerText;
+        button.innerText = 'تنسخات!';
+        button.style.backgroundColor = '#4CAF50'; 
+        
+        setTimeout(() => {
+            button.innerText = originalText;
+            button.style.backgroundColor = '#61afef';
+        }, 2000);
+    }).catch(err => {
+        console.error('Failed to copy text: ', err);
+    });
+}
+
+// ********************************************
+// دالة إرسال الرسالة الرئيسية
+// ********************************************
+async function sendMessage() {
+    const input = document.getElementById("userInput");
+    const btn = document.getElementById("sendBtn");
+    const msg = input.value.trim();
+    if (!msg || isTyping) return;
+
+    addMessage(msg, "user");
+    messageHistory.push({ role: "user", content: msg });
+
+    input.value = "";
+    autoResize(input);
+    btn.disabled = true;
+    btn.style.opacity = "0.7";
+
+    showTypingIndicator(); // **طلع مؤشر التفكير**
+
+    try {
+        const response = await fetch(API_ENDPOINT, {
+            method: "POST",
+            headers: {
+                "Authorization": "Bearer " + API_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                model: AI_MODEL,
+                messages: messageHistory 
+            })
+        });
+
+        const data = await response.json();
+        hideTypingIndicator(); // **خفي مؤشر التفكير**
+
+        const botReply = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
+            ? data.choices[0].message.content
+            : "⚠️ M3lich, kayn chi mochkil f l-API. Jرب t7awl t9ra marra khra.";
+
+        addMessage(botReply, "bot");
+        messageHistory.push({ role: "assistant", content: botReply });
+
+    } catch (err) {
+        console.error(err);
+        hideTypingIndicator();
+        addMessage("⚠️ Error: ma9dritch ntsel l-API. Jرب t7awl t9ra marra khra.", "bot");
+    } finally {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+    }
+}
+
+// ********************************************
+// دالة إضافة الرسالة (مع النزول التلقائي)
+// ********************************************
+function addMessage(text, sender) {
+    const messages = document.getElementById("messages");
+    const div = document.createElement("div");
+    div.classList.add("message", sender);
+    messages.appendChild(div);
+
+    if (sender === "bot") {
+        // تنسيق الأكواد قبل بدء الكتابة
+        const formattedText = formatCodeAndCopyButton(text); 
+        
+        div.innerHTML = "";
+        let i = 0;
+        const interval = setInterval(() => {
+            if (i < formattedText.length) {
+                div.innerHTML += formattedText.charAt(i).replace(/ /g, '&nbsp;'); 
+                i++;
+                // **ميزة النزول التلقائي**
+                messages.scrollTop = messages.scrollHeight; 
+            } else {
+                clearInterval(interval);
+                // إعادة ضبط النص المنسق (ضروري باش الأكواد يبانو كـHTML)
+                div.innerHTML = formattedText;
+                messages.scrollTop = messages.scrollHeight; 
+            }
+        }, 20);
+    } else {
+        div.innerText = text;
+        // **ميزة النزول التلقائي**
+        messages.scrollTop = messages.scrollHeight;
+    }
+    
+    setTimeout(() => {
+        div.style.animationDelay = '0s';
+    }, 10);
+}
+
+// ********************************************
+// دوال مؤشر التفكير
+// ********************************************
+function showTypingIndicator() {
+    isTyping = true;
+    const messages = document.getElementById("messages");
+    const typingDiv = document.createElement("div");
+    typingDiv.id = "typingIndicator";
+    typingDiv.className = "typing-indicator";
+    typingDiv.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+    messages.appendChild(typingDiv);
+    typingDiv.style.display = 'block';
+    typingDiv.style.animation = 'slideInMessage 0.4s ease-out forwards';
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function hideTypingIndicator() {
+    isTyping = false;
+    const typingDiv = document.getElementById("typingIndicator");
+    if (typingDiv) {
+        typingDiv.style.display = 'none';
+        typingDiv.remove(); 
+    }
+}
+
+// ********************************************
+// دوال المساعدة (Enter & Auto-Resize)
+// ********************************************
+function autoResize(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+}
+
+document.getElementById("userInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+document.addEventListener("DOMContentLoaded", function() {
+    autoResize(document.getElementById("userInput"));
+});
+</script>
+
+</body>
+</html>
